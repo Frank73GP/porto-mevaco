@@ -146,6 +146,18 @@
   </div>
 </dialog>
 
+<dialog id="qtyDialog">
+  <div class="modal-head" id="qtyDialogTitle">Stückzahl</div>
+  <div class="modal-body">
+    <label for="qtyInput">Stückzahl</label>
+    <input id="qtyInput" type="number" step="1" min="1" value="1" />
+  </div>
+  <div class="modal-actions">
+    <button class="ghost" onclick="document.getElementById('qtyDialog').close()">Abbrechen</button>
+    <button onclick="saveQtyDialog()">Übernehmen</button>
+  </div>
+</dialog>
+
 <dialog id="freeDialog">
   <div class="modal-head">Freier Artikel</div>
   <div class="modal-body">
@@ -256,12 +268,27 @@ function openSubmenu(label){
 }
 function closeSubDialog(){ document.getElementById("subDialog").close(); }
 function chooseSubItem(label, price){ closeSubDialog(); addPreset(label, price); }
+let pendingPreset = null;
+
 function addPreset(label, price){
-  const raw = prompt(`Stückzahl für "${label}" eingeben:`, "1");
-  if(raw===null) return;
-  const quantity = Number(String(raw).replace(",", "."));
+  pendingPreset = { label, price:Number(price) };
+  document.getElementById("qtyDialogTitle").textContent = `Stückzahl für "${label}"`;
+  const input = document.getElementById("qtyInput");
+  input.value = "1";
+  document.getElementById("qtyDialog").showModal();
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 30);
+}
+function saveQtyDialog(){
+  const input = document.getElementById("qtyInput");
+  const quantity = Number(String(input.value).replace(",", "."));
   if(!Number.isFinite(quantity) || quantity<=0){ alert("Bitte eine gültige Stückzahl größer als 0 eingeben."); return; }
-  addEntry({product:label, price:Number(price), quantity});
+  document.getElementById("qtyDialog").close();
+  if(!pendingPreset) return;
+  addEntry({product:pendingPreset.label, price:pendingPreset.price, quantity});
+  pendingPreset = null;
 }
 function openFreeDialog(){
   document.getElementById("freeName").value = "";
@@ -462,6 +489,7 @@ window.openSubmenu = openSubmenu;
 window.closeSubDialog = closeSubDialog;
 window.chooseSubItem = chooseSubItem;
 window.openFreeDialog = openFreeDialog;
+window.saveQtyDialog = saveQtyDialog;
 window.saveFreeArticle = saveFreeArticle;
 window.deleteTodayEntry = deleteTodayEntry;
 window.deleteArchivedDay = deleteArchivedDay;
