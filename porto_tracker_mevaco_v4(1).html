@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porto-Tracker MEVACO</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#fff; --ink:#1d2433; --muted:#66738b; --line:#d8e0ed;
+      --accent:#2d6cdf; --danger:#c0392b; --ok:#1f8a4c;
+      --g1:#e8f0ff; --g2:#e9fff3; --g3:#edf7de; --g4:#efe9ff; --g5:#fff4e5; --g6:#fdeef3; --g7:#eef2f7;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    .wrap{max-width:1220px;margin:0 auto;padding:10px}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 4px 14px rgba(28,39,60,.05);margin-bottom:10px}
+    h1,h2,h3{margin:0 0 8px 0;line-height:1.2}
+    h1{font-size:1.25rem} h2{font-size:1.02rem} h3{font-size:.95rem}
+    .small{color:var(--muted);font-size:.88rem}
+    .controls{display:grid;grid-template-columns:1fr;gap:10px}
+    label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:5px}
+    select,input,button{font:inherit}
+    select,input{width:100%;padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+    button{border:none;border-radius:12px;padding:10px 12px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    button.secondary{background:#eef3ff;color:#1a4ea7;border:1px solid #cddafb}
+    button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+    button.success{background:var(--ok)}
+    .today-row{display:grid;grid-template-columns:220px repeat(4,1fr) 180px;gap:8px;align-items:stretch}
+    .mini-metric{background:#fafcff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;min-height:56px}
+    .mini-metric .k{color:var(--muted);font-size:.78rem;line-height:1.1;margin-bottom:3px}
+    .mini-metric .v{font-weight:800;font-size:.98rem;line-height:1.1}
+    .button-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .btn-card{min-height:80px;text-align:left;padding:10px;border-radius:14px;border:1px solid rgba(0,0,0,.06);color:#1d2433}
+    .btn-card .name{display:block;font-size:.93rem;font-weight:700;line-height:1.15;margin-bottom:5px}
+    .btn-card .price{display:block;font-weight:900;font-size:1rem}
+    .btn-card .hint{display:block;margin-top:4px;font-size:.79rem;color:#43506a}
+    .g1{background:var(--g1)} .g2{background:var(--g2)} .g3{background:var(--g3)}
+    .g4{background:var(--g4)} .g5{background:var(--g5)} .g6{background:var(--g6)} .g7{background:var(--g7)}
+    .actions-bottom{display:flex;flex-wrap:wrap;gap:8px}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}
+    th,td{padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+    th{color:var(--muted);font-size:.82rem}
+    .right{text-align:right}
+    .danger-link{color:var(--danger);cursor:pointer;font-weight:700;background:none;border:none;padding:0}
+    details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin-top:8px}
+    summary{cursor:pointer;font-weight:700}
+    .empty{color:var(--muted);padding:6px 0}
+    .print-only{display:none}
+    dialog{border:none;border-radius:16px;padding:0;max-width:560px;width:92%;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+    dialog::backdrop{background:rgba(0,0,0,.35)}
+    .modal-head{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:800}
+    .modal-body{padding:12px 14px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .modal-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+    @media (max-width:1100px){
+      .today-row{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    }
+    @media (max-width:900px){
+      .button-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .modal-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:620px){
+      .button-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .today-row{grid-template-columns:1fr 1fr}
+    }
+    @media print{
+      body{background:#fff}.wrap{max-width:none;padding:0}.no-print{display:none !important}.print-only{display:block}
+      .panel{border:none;box-shadow:none;padding:0}.print-page{padding:18px}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel no-print">
+    <h1>Porto-Tracker-MEVACO</h1>
+  </div>
+
+  <div class="panel no-print">
+    <h2>Heute erfassen</h2>
+    <div class="controls">
+      <div>
+        <label for="employeeSelect">Mitarbeiter</label>
+        <select id="employeeSelect"></select>
+      </div>
+    </div>
+
+    <div class="today-row" style="margin-top:8px;">
+      <button class="success" id="closeDayBtn">Tag abschließen</button>
+      <div class="mini-metric"><div class="k">Heutige Buchungen</div><div class="v" id="todayBookingsCount">0</div></div>
+      <div class="mini-metric"><div class="k">Heutige Gesamtmenge</div><div class="v" id="todayQty">0</div></div>
+      <div class="mini-metric"><div class="k">Heutiger Gesamtbetrag</div><div class="v" id="todayTotal">0,00 €</div></div>
+      <div class="mini-metric"><div class="k">Archivierte Tage</div><div class="v" id="archiveCount">0</div></div>
+    </div>
+  </div>
+
+  <div class="panel no-print">
+    <h2>Portoarten</h2>
+    <div class="small">Gruppe 4–6 sind zusammengefasst. Nach dem Tippen wählst du im nächsten Fenster den genauen Artikel.</div>
+    <div class="button-grid" id="mainButtons"></div>
+  </div>
+
+  <div class="panel no-print">
+    <h2>Heutige Buchungen</h2>
+    <div id="todayTableWrap"></div>
+  </div>
+
+  <div class="panel no-print">
+    <h2>Archiv</h2>
+    <div class="small">Jeder abgeschlossene Tag bleibt erhalten und kann später wieder aufgerufen werden.</div>
+    <div id="archiveWrap"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Monatsbericht</h2>
+    <div class="controls no-print">
+      <div>
+        <label for="monthSelect">Monat</label>
+        <input type="month" id="monthSelect" />
+      </div>
+      <div class="small" id="monthHeadline">—</div>
+    </div>
+    <div id="monthReportWrap"></div>
+  </div>
+
+  <div class="panel no-print">
+    <div class="actions-bottom">
+      <button class="ghost" id="clearTodayBtn">Heutige Buchungen löschen</button>
+      <button class="secondary" id="printMonthBtn">Monatsbericht als PDF drucken</button>
+      <button class="secondary" id="csvMonthBtn">Monatsbericht als CSV exportieren</button>
+      <button class="secondary" id="backupBtn">Sicherungsdatei erstellen</button>
+      <button class="secondary" id="restoreBtn">Sicherungsdatei einspielen</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div class="print-only print-page" id="printReport"></div>
+</div>
+
+<dialog id="subDialog">
+  <div class="modal-head" id="subDialogTitle">Auswahl</div>
+  <div class="modal-body">
+    <div class="button-grid" id="subButtons"></div>
+  </div>
+  <div class="modal-actions">
+    <button class="ghost" onclick="closeSubDialog()">Schließen</button>
+  </div>
+</dialog>
+
+<dialog id="freeDialog">
+  <div class="modal-head">Freier Artikel</div>
+  <div class="modal-body">
+    <div class="modal-grid">
+      <div>
+        <label for="freeName">Artikelname</label>
+        <input id="freeName" placeholder="Bezeichnung eingeben" />
+      </div>
+      <div>
+        <label for="freePrice">Betrag</label>
+        <input id="freePrice" type="number" step="0.01" min="0" placeholder="0,00" />
+      </div>
+      <div>
+        <label for="freeQty">Stückzahl</label>
+        <input id="freeQty" type="number" step="1" min="1" value="1" />
+      </div>
+    </div>
+  </div>
+  <div class="modal-actions">
+    <button class="ghost" onclick="document.getElementById('freeDialog').close()">Abbrechen</button>
+    <button onclick="saveFreeArticle()">Übernehmen</button>
+  </div>
+</dialog>
+
+<script>
+const STORAGE_KEY = "portoTrackerV4MEVACO";
+const employees = ["Karin","Kerstin","Jutta","Timo","Julia","Chef","Andere"];
+
+const buttons = [
+  {type:"direct", group:"g1", label:"Standard", price:0.95},
+  {type:"direct", group:"g1", label:"Kompaktbrief", price:1.10},
+  {type:"direct", group:"g1", label:"Großbrief", price:1.80},
+  {type:"direct", group:"g1", label:"Maxibrief", price:2.90},
+  {type:"direct", group:"g1", label:"Maxiplus", price:5.10},
+  {type:"direct", group:"g2", label:"Compador Standard", price:0.95},
+  {type:"direct", group:"g3", label:"International Kilotarif", price:0.88},
+  {type:"submenu", group:"g4", label:"Einschreiben Int.", items:[
+    {label:"Einschreiben Int. Standard", price:4.95},
+    {label:"Einschreiben Int. Kompakt", price:5.50},
+    {label:"Einschreiben Int. Groß", price:7.00},
+    {label:"Einschreiben Int. Maxi", price:10.20}
+  ]},
+  {type:"submenu", group:"g5", label:"Einschreiben", items:[
+    {label:"Einschreiben Standard", price:3.60},
+    {label:"Einschreiben Kompakt", price:3.75},
+    {label:"Einschreiben Großbrief", price:4.45},
+    {label:"Einschreiben Maxibrief", price:5.55}
+  ]},
+  {type:"submenu", group:"g6", label:"Einwurfeinschreiben", items:[
+    {label:"Einwurfeinschreiben Standard", price:3.30},
+    {label:"Einwurfeinschreiben Kompakt", price:3.45},
+    {label:"Einwurfeinschreiben Groß", price:4.15},
+    {label:"Einwurfeinschreiben Maxi", price:5.25}
+  ]},
+  {type:"free", group:"g7", label:"Freier Artikel"}
+];
+
+const state = loadState();
+
+function defaultState(){
+  return { currentEmployee: employees[0], todayEntries: [], archivedDays: [], selectedMonth: new Date().toISOString().slice(0,7) };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed,
+      todayEntries: Array.isArray(parsed.todayEntries) ? parsed.todayEntries : [],
+      archivedDays: Array.isArray(parsed.archivedDays) ? parsed.archivedDays : [] };
+  } catch(e){ return defaultState(); }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function euro(v){ return Number(v).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €"; }
+function qty(v){ return Number(v).toLocaleString("de-DE",{maximumFractionDigits:2}); }
+function dateISO(){ const d=new Date(), y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), da=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${da}`; }
+function dateLabel(v){ const d=new Date(v+"T12:00:00"); return d.toLocaleDateString("de-DE",{weekday:"long",year:"numeric",month:"2-digit",day:"2-digit"}); }
+function id(){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+function esc(s){ return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;"); }
+function escJs(s){ return String(s).replaceAll("\\","\\\\").replaceAll("'","\\'"); }
+
+function renderEmployees(){
+  const sel = document.getElementById("employeeSelect");
+  sel.innerHTML = employees.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join("");
+  sel.value = state.currentEmployee;
+  sel.onchange = ()=>{ state.currentEmployee = sel.value; saveState(); };
+}
+function renderButtons(){
+  const host = document.getElementById("mainButtons");
+  host.innerHTML = buttons.map(btn=>{
+    if(btn.type==="direct"){
+      return `<button class="btn-card ${btn.group}" onclick="addPreset('${escJs(btn.label)}', ${btn.price})"><span class="name">${esc(btn.label)}</span><span class="price">${euro(btn.price)}</span><span class="hint">Menge eingeben</span></button>`;
+    }
+    if(btn.type==="submenu"){
+      return `<button class="btn-card ${btn.group}" onclick="openSubmenu('${escJs(btn.label)}')"><span class="name">${esc(btn.label)}</span><span class="price">Auswahl öffnen</span><span class="hint">Artikel im nächsten Fenster wählen</span></button>`;
+    }
+    return `<button class="btn-card ${btn.group}" onclick="openFreeDialog()"><span class="name">${esc(btn.label)}</span><span class="price">Betrag frei</span><span class="hint">Name, Stückzahl und Betrag frei eingeben</span></button>`;
+  }).join("");
+}
+function openSubmenu(label){
+  const menu = buttons.find(b=>b.type==="submenu" && b.label===label);
+  if(!menu) return;
+  document.getElementById("subDialogTitle").textContent = menu.label;
+  document.getElementById("subButtons").innerHTML = menu.items.map(item =>
+    `<button class="btn-card ${menu.group}" onclick="chooseSubItem('${escJs(item.label)}', ${item.price})"><span class="name">${esc(item.label)}</span><span class="price">${euro(item.price)}</span><span class="hint">Menge eingeben</span></button>`
+  ).join("");
+  document.getElementById("subDialog").showModal();
+}
+function closeSubDialog(){ document.getElementById("subDialog").close(); }
+function chooseSubItem(label, price){ closeSubDialog(); addPreset(label, price); }
+function addPreset(label, price){
+  const raw = prompt(`Stückzahl für "${label}" eingeben:`, "1");
+  if(raw===null) return;
+  const quantity = Number(String(raw).replace(",", "."));
+  if(!Number.isFinite(quantity) || quantity<=0){ alert("Bitte eine gültige Stückzahl größer als 0 eingeben."); return; }
+  addEntry({product:label, price:Number(price), quantity});
+}
+function openFreeDialog(){
+  document.getElementById("freeName").value = "";
+  document.getElementById("freePrice").value = "";
+  document.getElementById("freeQty").value = "1";
+  document.getElementById("freeDialog").showModal();
+}
+function saveFreeArticle(){
+  const name = document.getElementById("freeName").value.trim();
+  const price = Number(String(document.getElementById("freePrice").value).replace(",", "."));
+  const quantity = Number(String(document.getElementById("freeQty").value).replace(",", "."));
+  if(!name){ alert("Bitte einen Artikelnamen eingeben."); return; }
+  if(!Number.isFinite(price) || price < 0){ alert("Bitte einen gültigen Betrag eingeben."); return; }
+  if(!Number.isFinite(quantity) || quantity <= 0){ alert("Bitte eine gültige Stückzahl eingeben."); return; }
+  document.getElementById("freeDialog").close();
+  addEntry({product:name, price, quantity});
+}
+function addEntry({product, price, quantity}){
+  const employee = document.getElementById("employeeSelect").value;
+  state.currentEmployee = employee;
+  state.todayEntries.push({ id:id(), date:dateISO(), product, price:Number(price), quantity:Number(quantity), employee, customer:"MEVACO", createdAt:new Date().toISOString() });
+  saveState(); renderAll();
+}
+function deleteTodayEntry(entryId){
+  state.todayEntries = state.todayEntries.filter(x=>x.id!==entryId);
+  saveState(); renderAll();
+}
+function clearToday(){
+  if(!state.todayEntries.length) return;
+  if(!confirm("Heutige Buchungen wirklich komplett löschen?")) return;
+  state.todayEntries = []; saveState(); renderAll();
+}
+function closeDay(){
+  if(!state.todayEntries.length){ alert("Es sind keine heutigen Buchungen vorhanden."); return; }
+  state.archivedDays.unshift({ id:id(), date:dateISO(), customer:"MEVACO", closedAt:new Date().toISOString(), entries: state.todayEntries.map(x=>({...x})) });
+  state.todayEntries = [];
+  saveState(); renderAll(); alert("Der Tag wurde archiviert.");
+}
+function deleteArchivedDay(dayId){
+  if(!confirm("Diesen archivierten Tag wirklich löschen?")) return;
+  state.archivedDays = state.archivedDays.filter(x=>x.id!==dayId);
+  saveState(); renderAll();
+}
+function archivedForMonth(month){ return state.archivedDays.filter(day => day.date.slice(0,7)===month); }
+function aggregateMonth(month){
+  const map = new Map();
+  archivedForMonth(month).forEach(day=>{
+    day.entries.forEach(e=>{
+      const key = e.product + "||" + e.price;
+      if(!map.has(key)) map.set(key,{product:e.product, price:e.price, quantity:0, total:0});
+      const row = map.get(key);
+      row.quantity += Number(e.quantity);
+      row.total += Number(e.quantity) * Number(e.price);
+    });
+  });
+  return Array.from(map.values()).sort((a,b)=>a.product.localeCompare(b.product,"de"));
+}
+function renderMetrics(){
+  const todayQty = state.todayEntries.reduce((s,e)=>s+Number(e.quantity),0);
+  const todayTotal = state.todayEntries.reduce((s,e)=>s+Number(e.quantity)*Number(e.price),0);
+  document.getElementById("todayBookingsCount").textContent = String(state.todayEntries.length);
+  document.getElementById("todayQty").textContent = qty(todayQty);
+  document.getElementById("todayTotal").textContent = euro(todayTotal);
+  document.getElementById("archiveCount").textContent = String(state.archivedDays.length);
+}
+function renderTodayTable(){
+  const host = document.getElementById("todayTableWrap");
+  if(!state.todayEntries.length){ host.innerHTML = '<div class="empty">Noch keine heutigen Buchungen.</div>'; return; }
+  host.innerHTML = `<table>
+    <thead><tr><th>Artikel</th><th>Mitarbeiter</th><th class="right">Menge</th><th class="right">Einzelpreis</th><th class="right">Betrag</th><th class="right">Aktion</th></tr></thead>
+    <tbody>
+      ${state.todayEntries.map(e=>`<tr>
+        <td>${esc(e.product)}</td>
+        <td>${esc(e.employee)}</td>
+        <td class="right">${qty(e.quantity)}</td>
+        <td class="right">${euro(e.price)}</td>
+        <td class="right">${euro(e.quantity*e.price)}</td>
+        <td class="right"><button class="danger-link" onclick="deleteTodayEntry('${e.id}')">Löschen</button></td>
+      </tr>`).join("")}
+    </tbody>
+  </table>`;
+}
+function renderArchive(){
+  const host = document.getElementById("archiveWrap");
+  if(!state.archivedDays.length){ host.innerHTML = '<div class="empty">Noch kein archivierter Tag vorhanden.</div>'; return; }
+  host.innerHTML = state.archivedDays.map(day=>{
+    const total = day.entries.reduce((s,e)=>s+Number(e.quantity)*Number(e.price),0);
+    const totalQty = day.entries.reduce((s,e)=>s+Number(e.quantity),0);
+    return `<details>
+      <summary>${dateLabel(day.date)} — ${qty(totalQty)} Stück — ${euro(total)}</summary>
+      <div style="margin-top:8px">
+        <table>
+          <thead><tr><th>Artikel</th><th>Mitarbeiter</th><th class="right">Menge</th><th class="right">Einzelpreis</th><th class="right">Betrag</th></tr></thead>
+          <tbody>${day.entries.map(e=>`<tr>
+            <td>${esc(e.product)}</td><td>${esc(e.employee)}</td><td class="right">${qty(e.quantity)}</td><td class="right">${euro(e.price)}</td><td class="right">${euro(e.quantity*e.price)}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+        <div style="margin-top:8px"><button class="ghost" onclick="deleteArchivedDay('${day.id}')">Diesen Tag löschen</button></div>
+      </div>
+    </details>`;
+  }).join("");
+}
+function renderMonthReport(){
+  const month = document.getElementById("monthSelect").value || state.selectedMonth;
+  state.selectedMonth = month; saveState();
+  const rows = aggregateMonth(month);
+  const totalQty = rows.reduce((s,r)=>s+r.quantity,0);
+  const totalAmount = rows.reduce((s,r)=>s+r.total,0);
+  const days = archivedForMonth(month).length;
+  document.getElementById("monthHeadline").textContent = `${days} archivierte Tage · ${qty(totalQty)} Stück · ${euro(totalAmount)}`;
+  const host = document.getElementById("monthReportWrap");
+  if(!rows.length){ host.innerHTML = '<div class="empty">Für den ausgewählten Monat liegen noch keine archivierten Tage vor.</div>'; return; }
+  host.innerHTML = `<table>
+    <thead><tr><th>Artikel</th><th class="right">Menge gesamt</th><th class="right">Einzelpreis</th><th class="right">Gesamtbetrag</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td>${esc(r.product)}</td>
+      <td class="right">${qty(r.quantity)}</td>
+      <td class="right">${euro(r.price)}</td>
+      <td class="right">${euro(r.total)}</td>
+    </tr>`).join("")}</tbody>
+    <tfoot><tr><th>Gesamt</th><th class="right">${qty(totalQty)}</th><th></th><th class="right">${euro(totalAmount)}</th></tr></tfoot>
+  </table>`;
+}
+function buildPrintReport(){
+  const month = document.getElementById("monthSelect").value || state.selectedMonth;
+  const rows = aggregateMonth(month);
+  const totalQty = rows.reduce((s,r)=>s+r.quantity,0);
+  const totalAmount = rows.reduce((s,r)=>s+r.total,0);
+  document.getElementById("printReport").innerHTML = `<h1>Monatsbericht Porto – MEVACO</h1>
+    <div style="margin-bottom:12px">Monat: ${esc(month)}</div>
+    <table>
+      <thead><tr><th>Artikel</th><th class="right">Menge gesamt</th><th class="right">Einzelpreis</th><th class="right">Gesamtbetrag</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${esc(r.product)}</td><td class="right">${qty(r.quantity)}</td><td class="right">${euro(r.price)}</td><td class="right">${euro(r.total)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th>Gesamt</th><th class="right">${qty(totalQty)}</th><th></th><th class="right">${euro(totalAmount)}</th></tr></tfoot>
+    </table>`;
+}
+function printMonthReport(){ buildPrintReport(); window.print(); }
+function csvEscape(v){ const s=String(v??""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+function exportMonthCsv(){
+  const month = document.getElementById("monthSelect").value || state.selectedMonth;
+  const rows = aggregateMonth(month);
+  if(!rows.length){ alert("Für den gewählten Monat gibt es keine Daten."); return; }
+  const lines = [["Kunde","MEVACO"],["Monat",month],[],["Artikel","Menge gesamt","Einzelpreis","Gesamtbetrag"]];
+  rows.forEach(r=>lines.push([r.product, qty(r.quantity).replace(".",","), String(r.price).replace(".",",")+" €", String(r.total.toFixed(2)).replace(".",",")+" €"]));
+  const totalQty = rows.reduce((s,r)=>s+r.quantity,0);
+  const totalAmount = rows.reduce((s,r)=>s+r.total,0);
+  lines.push([]); lines.push(["Gesamt", qty(totalQty).replace(".",","), "", String(totalAmount.toFixed(2)).replace(".",",")+" €"]);
+  const csv = lines.map(row=>row.map(csvEscape).join(";")).join("\n");
+  const blob = new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download=`MEVACO_Monatsbericht_${month}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function createBackup(){
+  const payload = { app:"porto-tracker-mevaco", version:4, exportedAt:new Date().toISOString(), data:state };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob); const a = document.createElement("a");
+  a.href = url; a.download = `MEVACO_Sicherung_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function restoreBackupFile(file){
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      const parsed = JSON.parse(reader.result);
+      if(!parsed || !parsed.data) throw new Error("Ungültige Datei");
+      if(!confirm("Sicherung wirklich einspielen? Aktuelle Daten werden überschrieben.")) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        ...defaultState(),
+        ...parsed.data,
+        todayEntries: Array.isArray(parsed.data.todayEntries) ? parsed.data.todayEntries : [],
+        archivedDays: Array.isArray(parsed.data.archivedDays) ? parsed.data.archivedDays : []
+      }));
+      Object.assign(state, loadState());
+      renderAll();
+      alert("Sicherung wurde eingespielt.");
+    } catch(e){ alert("Die Sicherungsdatei konnte nicht gelesen werden."); }
+  };
+  reader.readAsText(file);
+}
+function renderAll(){
+  renderEmployees(); renderButtons(); renderMetrics(); renderTodayTable(); renderArchive(); renderMonthReport();
+}
+document.getElementById("monthSelect").value = state.selectedMonth;
+document.getElementById("monthSelect").onchange = renderMonthReport;
+document.getElementById("closeDayBtn").onclick = closeDay;
+document.getElementById("clearTodayBtn").onclick = clearToday;
+document.getElementById("printMonthBtn").onclick = printMonthReport;
+document.getElementById("csvMonthBtn").onclick = exportMonthCsv;
+document.getElementById("backupBtn").onclick = createBackup;
+document.getElementById("restoreBtn").onclick = ()=>document.getElementById("restoreFile").click();
+document.getElementById("restoreFile").addEventListener("change", (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(file) restoreBackupFile(file);
+  e.target.value = "";
+});
+window.addPreset = addPreset;
+window.openSubmenu = openSubmenu;
+window.closeSubDialog = closeSubDialog;
+window.chooseSubItem = chooseSubItem;
+window.openFreeDialog = openFreeDialog;
+window.saveFreeArticle = saveFreeArticle;
+window.deleteTodayEntry = deleteTodayEntry;
+window.deleteArchivedDay = deleteArchivedDay;
+renderAll();
+</script>
+</body>
+</html>
